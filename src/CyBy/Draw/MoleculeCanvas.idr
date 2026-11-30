@@ -44,7 +44,7 @@ data Mode : Type where
   Select      : Mode
   Erase       : Mode
   Draw        : Mode
-  SetAtom     : Isotope -> Mode
+  SetAtom     : SciFiSym -> Mode
   SetAbbr     : Abbreviation -> Mode
   SetTempl    : CDGraph -> Mode
   RotTempl    : (start : Point Mol) -> (t : CDGraph) -> Mode
@@ -68,7 +68,7 @@ endTranslate m               = m
 --          Hovering Rules
 --------------------------------------------------------------------------------
 
-sameAtom : Isotope -> CDAtom -> Bool
+sameAtom : SciFiSym -> CDAtom -> Bool
 sameAtom i a = elem a.atom == i && not (inAnyGroup a) && a.atom.charge == 0
 
 hoverAtom : Mode -> CDAtom -> Bool
@@ -122,7 +122,7 @@ record DrawState where
   prevSVG    : String
 
 export %inline
-toMol : DrawState -> MolfileAT
+toMol : DrawState -> QMolfileAT
 toMol ds = toMolfile ds.mol
 
 export %inline
@@ -279,22 +279,18 @@ updateMol f s =
 
 -- adjusts the atoms fulfilling the given predicate with the given function
 -- this will delete any abbreviation associated with these atoms.
-modAtomWhere :
-     (CDAtom -> Bool)
-  -> (MolAtomAT -> MolAtomAT)
-  -> DrawState
-  -> DrawState
+modAtomWhere : (CDAtom -> Bool) -> (QAtomAT -> QAtomAT) -> DrawState -> DrawState
 modAtomWhere p f =
   updateMol $ \(G o g) =>
     let ns := filter (p . lab g) (nodes g)
      in delNodes (groupNodes g ns) $ mapIf p {atom $= adj} g
   where
-    adj : MolAtomAT -> MolAtomAT
+    adj : QAtomAT -> QAtomAT
     adj = f . {label := Nothing}
 
 -- adjusts the currently hovered atom with the given function
 -- this will delete any abbreviation associated with the hovered atom.
-modAtom : (MolAtomAT -> MolAtomAT) -> DrawState -> DrawState
+modAtom : (QAtomAT -> QAtomAT) -> DrawState -> DrawState
 modAtom = modAtomWhere (is Hover)
 
 %inline

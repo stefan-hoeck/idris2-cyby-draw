@@ -239,10 +239,14 @@ export
 updateElem : String -> Elem -> Elem
 updateElem s e = firstAfter e $ sortBy (comparing show) (getListElems s)
 
-||| Uses `updateElem` to change the element of an isotope.
+||| Uses `updateElem` to change the symbol of an isotope or query atom.
 export
-updateIsotope : String -> Isotope -> Isotope
-updateIsotope s i = cast $ updateElem s i.elem
+updateSymbol : String -> SciFiSym -> SciFiSym
+updateSymbol s (El i) = El $ cast $ updateElem s i.elem
+updateSymbol s x      =
+  case sortBy (comparing show) (getListElems s) of
+    e::_ => cast e
+    []   => x
 
 export
 masses : Elem -> List (Maybe MassNr)

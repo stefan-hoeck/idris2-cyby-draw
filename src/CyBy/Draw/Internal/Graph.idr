@@ -101,7 +101,7 @@ readMolfile = either (const $ G 0 empty) id . readMolfileE
 export
 adjAtomTypes : {k : _} -> CDIGraph k -> CDIGraph k 
 adjAtomTypes =
-  mapWithAdj (\(A (CA r a) ns) => CA r $ calcMolAtomType (map molBond ns) a)
+  mapWithAdj (\(A (CA r a) ns) => CA r $ calcQMolAtomType (map molBond ns) a)
 
 --------------------------------------------------------------------------------
 -- Bond CyCling
@@ -223,14 +223,16 @@ export
 labelVisible : (showC : Bool) -> CDIGraph k -> Fin k -> Bool
 labelVisible showC g x =
   let A (CA _ a) ns  := adj g x
-      MkI e m := a.elem
-   in    showC
-      || null ns
-      || a.type.name == "C.allene"
-      || e /= C 
-      || isJust m
-      || a.charge /= 0
-      || isJust (customLabel g x)
+   in case a.elem of
+        El (MkI e m) =>
+             showC
+          || null ns
+          || a.type.name == "C.allene"
+          || e /= C 
+          || isJust m
+          || a.charge /= 0
+          || isJust (customLabel g x)
+        _ => isJust (customLabel g x)
 
 ||| Returns a list of those nodes of a molecule that will be visible
 ||| in the drawing, that is, nodes that are not hidden because
@@ -552,33 +554,33 @@ selectZones p1 p2 =
 
 ||| Creates an uncharged atom at the given position and with the given role.
 export
-isotopeAt : Isotope -> Point Id -> Role -> CDAtom
-isotopeAt i p r =
+symbolAt : SciFiSym -> Point Id -> Role -> CDAtom
+symbolAt i p r =
   let pos := toCoords (convert p) [0,0,0]
    in CA r (MkAtom i 0 pos NoRadical 0 unknown () Nothing)
 
 ||| Creates an uncharged atom at the given position and with the given role.
 export %inline
 elemAt : Elem -> Point Id -> Role -> CDAtom
-elemAt = isotopeAt . cast
+elemAt = symbolAt . cast
 
 ||| Inserts an uncharged atom at the given position and with the given
 ||| role.
 export %inline
-insIsotopeAt :
+insSymbolAt :
      {k : _}
   -> CDIGraph k
-  -> Isotope
+  -> SciFiSym
   -> Point Id
   -> Role
   -> CDIGraph (S k)
-insIsotopeAt g i p r = insNode g (isotopeAt i p r)
+insSymbolAt g i p r = insNode g (symbolAt i p r)
 
 ||| Inserts an uncharged atom at the given position and with the given
 ||| role.
 export %inline
 insElemAt : {k : _} -> CDIGraph k -> Elem -> Point Id -> Role -> CDIGraph (S k)
-insElemAt g = insIsotopeAt g . cast
+insElemAt g = insSymbolAt g . cast
 
 ||| Computes the preferred angle for a new bond based on the bond type
 ||| and angles to already existing bonds.
@@ -929,16 +931,16 @@ addAtom :
   -> {t : _}
   -> {k : _}
   -> CDIGraph k
-  -> Isotope
+  -> SciFiSym
   -> Point t
   -> CDGraph
 addAtom g i p =
   case hoveredItem g of
     N (x,_) => 
-      let g2 := setNode x (isotopeAt i (pointAt g x) New) g
+      let g2 := setNode x (symbolAt i (pointAt g x) New) g
        in delNodes (groupNodes g [x]) g2
     _       => case closestNode (convert p) g of
-      Nothing => G _ $ insIsotopeAt g i (convert p) New
+      Nothing => G _ $ insSymbolAt g i (convert p) New
 
       -- in the `Just` case, we have a node close to the mouse pointer
       -- that is not set to "hovered". This means, replacing that node is
