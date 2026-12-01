@@ -537,13 +537,18 @@ parameters {auto ex : Extension}
     pure $ Widget.Types.W [nd] $
       P.evalScans1 st (doact pre) es |> (\x => cons st x)
 
-  ||| An editor for molecules.
+  ||| An editor for query molecules.
   export
-  molEdit : SceneDims -> Editor QMolfileAT
-  molEdit sd =
+  qmolEdit : SceneDims -> Editor QMolfileAT
+  qmolEdit sd =
     E $ \m => Prelude.do
       ui <- map interpolate uniqueID
       map (Valid . toMolfile . mol) <$> molWidget ui sd m
+
+  ||| An editor for molecules.
+  export
+  molEdit : SceneDims -> Editor MolfileAT
+  molEdit sd = refineEdit (Just . cast) ?baaar (qmolEdit sd)
 
 ||| The default `Extension`
 export

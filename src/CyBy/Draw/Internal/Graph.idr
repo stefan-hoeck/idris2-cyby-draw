@@ -232,7 +232,7 @@ labelVisible showC g x =
           || isJust m
           || a.charge /= 0
           || isJust (customLabel g x)
-        _ => isJust (customLabel g x)
+        _ => True
 
 ||| Returns a list of those nodes of a molecule that will be visible
 ||| in the drawing, that is, nodes that are not hidden because
