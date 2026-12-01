@@ -252,6 +252,11 @@ export
 masses : Elem -> List (Maybe MassNr)
 masses e = Nothing :: sort (map (Just . massNr) $ isotopes e)
 
+export
+symMasses : SciFiSym -> List (Maybe MassNr)
+symMasses (El e) = masses e.elem
+symMasses _      = [Nothing]
+
 isoList : Elem -> List Isotope
 isoList el = MkI el <$> masses el
 

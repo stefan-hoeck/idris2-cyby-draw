@@ -542,7 +542,7 @@ addBondShortcut bol bo bs s =
 -- ensuring it's not an abbreviation. 
 addGroupShortcut :
         {auto cd : CoreDims}
-     -> CDGraph -- For example 'phenyl', '(readMolfile ac)' or '(ring 5)'
+     -> CDGraph -- For example 'phenyl', '(readQMolfile ac)' or '(ring 5)'
      -> DrawState
      -> Bool -- To determine if anything should happen on an edge
      -> DrawState
@@ -604,10 +604,10 @@ onKeyDown "2"          s = addBondShortcut False Dbl NoBondStereo s
 onKeyDown "3"          s = addBondShortcut False Triple NoBondStereo s
 onKeyDown "4"          s = addGroupShortcut phenyl s True
 onKeyDown "5"          s = addGroupShortcut (ring 5) s True
-onKeyDown "6"          s = addGroupShortcut (readMolfile cy) s True
+onKeyDown "6"          s = addGroupShortcut (readQMolfile cy) s True
 onKeyDown "7"          s = addBondShortcut True Single Up s 
 onKeyDown "8"          s = addBondShortcut True Single Down s
-onKeyDown "9"          s = addGroupShortcut (readMolfile ac) s False
+onKeyDown "9"          s = addGroupShortcut (readQMolfile ac) s False
 onKeyDown x            s = setElemStr (toUpper x) s
 
 onKeyUp "Shift"        s = {modifier $= reset Shift} s
@@ -739,7 +739,7 @@ parameters {auto ds : DrawSettings}
   
   export %inline
   init : SceneDims -> ScaleMode -> String -> DrawState
-  init sd sm = initMol sd sm False "" . readMolfile
+  init sd sm = initMol sd sm False "" . readQMolfile
   
   export %inline
   fromMol : SceneDims -> ScaleMode -> QMolGraphAT -> DrawState
