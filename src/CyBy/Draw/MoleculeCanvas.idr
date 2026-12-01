@@ -503,7 +503,7 @@ ifCtrl : (f,g : Lazy (DrawState -> DrawState)) -> DrawState -> DrawState
 ifCtrl f g s = if s.modifier == Ctrl then f s else g s
 
 setElemStr : String -> DrawState -> DrawState
-setElemStr s = modAtom {elem $= updateIsotope s, charge := 0}
+setElemStr s = modAtom {elem $= updateSymbol s, charge := 0}
 
 startTemplRot : DrawState -> Mode -> Mode
 startTemplRot s (SetTempl g) = RotTempl s.posMol g
@@ -615,8 +615,11 @@ onKeyUp "Control"      s = {modifier $= reset Ctrl, mode $= stopTemplRot s} s
 onKeyUp "Meta"         s = {modifier $= reset Ctrl, mode $= stopTemplRot s} s
 onKeyUp _              s = s
 
-setMassNr : Maybe MassNr -> MolAtomAT -> MolAtomAT
-setMassNr m a = let MkI e _ := a.elem in {elem := MkI e m} a
+setMassNr : Maybe MassNr -> QAtomAT -> QAtomAT
+setMassNr m a =
+  case a.elem of
+    El (MkI e _) => {elem := El $ MkI e m} a
+    _            => a
 
 erase : DrawState -> DrawState
 erase s =
@@ -640,8 +643,8 @@ upd MiddleDown    s = {mode $= Translating} s
 upd MiddleUp      s = {mode $= endTranslate} s
 upd Undo          s = undo s
 upd Redo          s = redo s
-upd (SetElem e)   s = {mode := SetAtom (cast e), mol $= clear} s
-upd (ChgElem v)   s = modAtomWhere (is Selected) {elem := cast v, charge := 0} s
+upd (SetElem e)   s = {mode := SetAtom e, mol $= clear} s
+upd (ChgElem v)   s = modAtomWhere (is Selected) {elem := v, charge := 0} s
 upd (ChgCharge v) s = modAtomWhere (is Selected) {charge := v} s
 upd (ChgMass v)   s = modAtomWhere (is Selected) (setMassNr v) s
 upd (SetTempl e)  s = {mode := SetTempl e, mol $= clear} s
@@ -739,7 +742,7 @@ parameters {auto ds : DrawSettings}
   init sd sm = initMol sd sm False "" . readMolfile
   
   export %inline
-  fromMol : SceneDims -> ScaleMode -> MolGraphAT -> DrawState
+  fromMol : SceneDims -> ScaleMode -> QMolGraphAT -> DrawState
   fromMol sd sm = initMol sd sm False "" . initGraph
 
   ||| Generates a string holding the SVG-encoded molecular structur

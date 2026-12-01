@@ -86,16 +86,16 @@ initGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
 
 ||| Reads and initializes a `CDGraph` from a mol-file string.
 export
-readMolfileE : String -> Either String CDGraph
-readMolfileE mol =
+readQMolfileE : String -> Either String CDGraph
+readQMolfileE mol =
   case readQMol {es = [ParseError MolErr]} mol of
     Left (Here e)               => Left "\{e}"
     Right (MkMolfile _ _ _ g _) => Right $ initGraph (perceiveQMolAtomTypes g)
 
-||| Like `readMolfileE` but returns the empty graph in case of a read error.
+||| Like `readQMolfileE` but returns the empty graph in case of a read error.
 export
-readMolfile : String -> CDGraph
-readMolfile = either (const $ G 0 empty) id . readMolfileE
+readQMolfile : String -> CDGraph
+readQMolfile = either (const $ G 0 empty) id . readQMolfileE
 
 ||| Re-calculates the atom types of a mol graph.
 export

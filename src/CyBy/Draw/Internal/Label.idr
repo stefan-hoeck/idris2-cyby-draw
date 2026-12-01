@@ -256,12 +256,14 @@ isoList : Elem -> List Isotope
 isoList el = MkI el <$> masses el
 
 export
-incIso : Isotope -> Isotope
-incIso i = firstAfter i (isoList i.elem)
+incIso : SciFiSym -> SciFiSym
+incIso (El i) = El $ firstAfter i (isoList i.elem)
+incIso x      = x
 
 export
-decIso : Isotope -> Isotope
-decIso i = firstAfter i (reverse $ isoList i.elem)
+decIso : SciFiSym -> SciFiSym
+decIso (El i) = El $ firstAfter i (reverse $ isoList i.elem)
+decIso x      = x
 
 --------------------------------------------------------------------------------
 --          Arbitrary Atomlabels
