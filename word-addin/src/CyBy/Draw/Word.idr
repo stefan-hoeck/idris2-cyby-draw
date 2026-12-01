@@ -119,7 +119,7 @@ parameters {auto loc : WordLocal}
       -- first in the selection is imported
       case extractMol ooxml of
         Nothing => throw noMolfile
-        Just bs => case readMolfileE (toString bs) of
+        Just bs => case readQMolfileE (toString bs) of
           Left e  => throw $ loadErr e
           Right m => molLoaded $> m
 

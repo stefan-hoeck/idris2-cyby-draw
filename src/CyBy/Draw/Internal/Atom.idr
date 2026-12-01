@@ -16,7 +16,7 @@ public export
 record CDAtom where
   constructor CA
   role : Role
-  atom : MolAtomAT
+  atom : QAtomAT
 
 %runElab derive "CDAtom" [Show,Eq]
 
@@ -70,9 +70,6 @@ public export
 GetPoint CDAtom where
   gtrans = Mol
   point  = point . position . atom
-
-export %inline
-Cast CDAtom Elem where cast = elem . elem . atom
 
 public export
 ModPoint CDAtom where

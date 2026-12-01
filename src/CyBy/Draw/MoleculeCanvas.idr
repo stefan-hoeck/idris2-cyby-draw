@@ -44,7 +44,7 @@ data Mode : Type where
   Select      : Mode
   Erase       : Mode
   Draw        : Mode
-  SetAtom     : Isotope -> Mode
+  SetAtom     : SciFiSym -> Mode
   SetAbbr     : Abbreviation -> Mode
   SetTempl    : CDGraph -> Mode
   RotTempl    : (start : Point Mol) -> (t : CDGraph) -> Mode
@@ -68,7 +68,7 @@ endTranslate m               = m
 --          Hovering Rules
 --------------------------------------------------------------------------------
 
-sameAtom : Isotope -> CDAtom -> Bool
+sameAtom : SciFiSym -> CDAtom -> Bool
 sameAtom i a = elem a.atom == i && not (inAnyGroup a) && a.atom.charge == 0
 
 hoverAtom : Mode -> CDAtom -> Bool
@@ -122,7 +122,7 @@ record DrawState where
   prevSVG    : String
 
 export %inline
-toMol : DrawState -> MolfileAT
+toMol : DrawState -> QMolfileAT
 toMol ds = toMolfile ds.mol
 
 export %inline
@@ -279,22 +279,18 @@ updateMol f s =
 
 -- adjusts the atoms fulfilling the given predicate with the given function
 -- this will delete any abbreviation associated with these atoms.
-modAtomWhere :
-     (CDAtom -> Bool)
-  -> (MolAtomAT -> MolAtomAT)
-  -> DrawState
-  -> DrawState
+modAtomWhere : (CDAtom -> Bool) -> (QAtomAT -> QAtomAT) -> DrawState -> DrawState
 modAtomWhere p f =
   updateMol $ \(G o g) =>
     let ns := filter (p . lab g) (nodes g)
      in delNodes (groupNodes g ns) $ mapIf p {atom $= adj} g
   where
-    adj : MolAtomAT -> MolAtomAT
+    adj : QAtomAT -> QAtomAT
     adj = f . {label := Nothing}
 
 -- adjusts the currently hovered atom with the given function
 -- this will delete any abbreviation associated with the hovered atom.
-modAtom : (MolAtomAT -> MolAtomAT) -> DrawState -> DrawState
+modAtom : (QAtomAT -> QAtomAT) -> DrawState -> DrawState
 modAtom = modAtomWhere (is Hover)
 
 %inline
@@ -507,7 +503,7 @@ ifCtrl : (f,g : Lazy (DrawState -> DrawState)) -> DrawState -> DrawState
 ifCtrl f g s = if s.modifier == Ctrl then f s else g s
 
 setElemStr : String -> DrawState -> DrawState
-setElemStr s = modAtom {elem $= updateIsotope s, charge := 0}
+setElemStr s = modAtom {elem $= updateSymbol s, charge := 0}
 
 startTemplRot : DrawState -> Mode -> Mode
 startTemplRot s (SetTempl g) = RotTempl s.posMol g
@@ -546,7 +542,7 @@ addBondShortcut bol bo bs s =
 -- ensuring it's not an abbreviation. 
 addGroupShortcut :
         {auto cd : CoreDims}
-     -> CDGraph -- For example 'phenyl', '(readMolfile ac)' or '(ring 5)'
+     -> CDGraph -- For example 'phenyl', '(readQMolfile ac)' or '(ring 5)'
      -> DrawState
      -> Bool -- To determine if anything should happen on an edge
      -> DrawState
@@ -608,10 +604,10 @@ onKeyDown "2"          s = addBondShortcut False Dbl NoBondStereo s
 onKeyDown "3"          s = addBondShortcut False Triple NoBondStereo s
 onKeyDown "4"          s = addGroupShortcut phenyl s True
 onKeyDown "5"          s = addGroupShortcut (ring 5) s True
-onKeyDown "6"          s = addGroupShortcut (readMolfile cy) s True
+onKeyDown "6"          s = addGroupShortcut (readQMolfile cy) s True
 onKeyDown "7"          s = addBondShortcut True Single Up s 
 onKeyDown "8"          s = addBondShortcut True Single Down s
-onKeyDown "9"          s = addGroupShortcut (readMolfile ac) s False
+onKeyDown "9"          s = addGroupShortcut (readQMolfile ac) s False
 onKeyDown x            s = setElemStr (toUpper x) s
 
 onKeyUp "Shift"        s = {modifier $= reset Shift} s
@@ -619,8 +615,11 @@ onKeyUp "Control"      s = {modifier $= reset Ctrl, mode $= stopTemplRot s} s
 onKeyUp "Meta"         s = {modifier $= reset Ctrl, mode $= stopTemplRot s} s
 onKeyUp _              s = s
 
-setMassNr : Maybe MassNr -> MolAtomAT -> MolAtomAT
-setMassNr m a = let MkI e _ := a.elem in {elem := MkI e m} a
+setMassNr : Maybe MassNr -> QAtomAT -> QAtomAT
+setMassNr m a =
+  case a.elem of
+    El (MkI e _) => {elem := El $ MkI e m} a
+    _            => a
 
 erase : DrawState -> DrawState
 erase s =
@@ -644,8 +643,8 @@ upd MiddleDown    s = {mode $= Translating} s
 upd MiddleUp      s = {mode $= endTranslate} s
 upd Undo          s = undo s
 upd Redo          s = redo s
-upd (SetElem e)   s = {mode := SetAtom (cast e), mol $= clear} s
-upd (ChgElem v)   s = modAtomWhere (is Selected) {elem := cast v, charge := 0} s
+upd (SetElem e)   s = {mode := SetAtom e, mol $= clear} s
+upd (ChgElem v)   s = modAtomWhere (is Selected) {elem := v, charge := 0} s
 upd (ChgCharge v) s = modAtomWhere (is Selected) {charge := v} s
 upd (ChgMass v)   s = modAtomWhere (is Selected) (setMassNr v) s
 upd (SetTempl e)  s = {mode := SetTempl e, mol $= clear} s
@@ -740,11 +739,11 @@ parameters {auto ds : DrawSettings}
   
   export %inline
   init : SceneDims -> ScaleMode -> String -> DrawState
-  init sd sm = initMol sd sm False "" . readMolfile
+  init sd sm = initMol sd sm False "" . readQMolfile
   
   export %inline
-  fromMol : SceneDims -> ScaleMode -> MolGraphAT -> DrawState
-  fromMol sd sm = initMol sd sm False "" . initGraph
+  fromMol : SceneDims -> ScaleMode -> QMolGraphAT -> DrawState
+  fromMol sd sm = initMol sd sm False "" . initQGraph
 
   ||| Generates a string holding the SVG-encoded molecular structur
   ||| together with the dimensions of the SVG-scnene.

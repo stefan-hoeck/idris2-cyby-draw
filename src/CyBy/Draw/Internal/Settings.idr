@@ -3,6 +3,7 @@ module CyBy.Draw.Internal.Settings
 import CyBy.Draw.Internal.Abbreviations
 import CyBy.Draw.Internal.Color
 import CyBy.Draw.Internal.CoreDims
+import Text.Molfile.Types
 import Text.SVG
 import Derive.Prelude
 import Chem
@@ -37,6 +38,11 @@ record DrawSettings where
   minZoom           : Scale
   pseFontSize       : Nat
   resizeCornerRad   : Double
+
+export
+symbolColor : DrawSettings => SciFiSym -> SVGColor
+symbolColor @{s} (El el) = s.elemColor el.elem
+symbolColor @{s} _       = s.elemColor C
 
 export
 defaultSettings : List Abbreviation -> DrawSettings

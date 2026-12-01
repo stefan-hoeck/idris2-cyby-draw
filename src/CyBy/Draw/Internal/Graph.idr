@@ -70,38 +70,42 @@ public export
 CDIGraph k = IGraph k CDBond CDAtom
 
 export %inline
-toMolGraph : Graph CDBond CDAtom -> MolGraphAT
+toMolGraph : Graph CDBond CDAtom -> QMolGraphAT
 toMolGraph = bimap CDBond.molBond CDAtom.atom
 
 export %inline
-toMolfile : Graph CDBond CDAtom -> MolfileAT
+toMolfile : Graph CDBond CDAtom -> QMolfileAT
 toMolfile g = MkMolfile "" "created by cyby-draw 1.0" "" (toMolGraph g) []
 
 ||| Initialize a mol-file graph (with perceived atom types) to be used
 ||| in one of the drawing canvases. This includes normalizing the
 ||| molecule to a bond-length of 1.25 Angstrom.
 export
+initQGraph : QMolGraphAT -> CDGraph
+initQGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
+
+export %inline
 initGraph : MolGraphAT -> CDGraph
-initGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
+initGraph = initQGraph . toQMolgraph
 
 ||| Reads and initializes a `CDGraph` from a mol-file string.
 export
-readMolfileE : String -> Either String CDGraph
-readMolfileE mol =
-  case readMol {es = [ParseError MolErr]} mol of
+readQMolfileE : String -> Either String CDGraph
+readQMolfileE mol =
+  case readQMol {es = [ParseError MolErr]} mol of
     Left (Here e)               => Left "\{e}"
-    Right (MkMolfile _ _ _ g _) => Right $ initGraph (perceiveMolAtomTypes g)
+    Right (MkMolfile _ _ _ g _) => Right $ initQGraph (perceiveQMolAtomTypes g)
 
-||| Like `readMolfileE` but returns the empty graph in case of a read error.
+||| Like `readQMolfileE` but returns the empty graph in case of a read error.
 export
-readMolfile : String -> CDGraph
-readMolfile = either (const $ G 0 empty) id . readMolfileE
+readQMolfile : String -> CDGraph
+readQMolfile = either (const $ G 0 empty) id . readQMolfileE
 
 ||| Re-calculates the atom types of a mol graph.
 export
 adjAtomTypes : {k : _} -> CDIGraph k -> CDIGraph k 
 adjAtomTypes =
-  mapWithAdj (\(A (CA r a) ns) => CA r $ calcMolAtomType (map molBond ns) a)
+  mapWithAdj (\(A (CA r a) ns) => CA r $ calcQMolAtomType (map molBond ns) a)
 
 --------------------------------------------------------------------------------
 -- Bond CyCling
@@ -223,14 +227,16 @@ export
 labelVisible : (showC : Bool) -> CDIGraph k -> Fin k -> Bool
 labelVisible showC g x =
   let A (CA _ a) ns  := adj g x
-      MkI e m := a.elem
-   in    showC
-      || null ns
-      || a.type.name == "C.allene"
-      || e /= C 
-      || isJust m
-      || a.charge /= 0
-      || isJust (customLabel g x)
+   in case a.elem of
+        El (MkI e m) =>
+             showC
+          || null ns
+          || a.type.name == "C.allene"
+          || e /= C 
+          || isJust m
+          || a.charge /= 0
+          || isJust (customLabel g x)
+        _ => True
 
 ||| Returns a list of those nodes of a molecule that will be visible
 ||| in the drawing, that is, nodes that are not hidden because
@@ -552,33 +558,33 @@ selectZones p1 p2 =
 
 ||| Creates an uncharged atom at the given position and with the given role.
 export
-isotopeAt : Isotope -> Point Id -> Role -> CDAtom
-isotopeAt i p r =
+symbolAt : SciFiSym -> Point Id -> Role -> CDAtom
+symbolAt i p r =
   let pos := toCoords (convert p) [0,0,0]
    in CA r (MkAtom i 0 pos NoRadical 0 unknown () Nothing)
 
 ||| Creates an uncharged atom at the given position and with the given role.
 export %inline
 elemAt : Elem -> Point Id -> Role -> CDAtom
-elemAt = isotopeAt . cast
+elemAt = symbolAt . cast
 
 ||| Inserts an uncharged atom at the given position and with the given
 ||| role.
 export %inline
-insIsotopeAt :
+insSymbolAt :
      {k : _}
   -> CDIGraph k
-  -> Isotope
+  -> SciFiSym
   -> Point Id
   -> Role
   -> CDIGraph (S k)
-insIsotopeAt g i p r = insNode g (isotopeAt i p r)
+insSymbolAt g i p r = insNode g (symbolAt i p r)
 
 ||| Inserts an uncharged atom at the given position and with the given
 ||| role.
 export %inline
 insElemAt : {k : _} -> CDIGraph k -> Elem -> Point Id -> Role -> CDIGraph (S k)
-insElemAt g = insIsotopeAt g . cast
+insElemAt g = insSymbolAt g . cast
 
 ||| Computes the preferred angle for a new bond based on the bond type
 ||| and angles to already existing bonds.
@@ -929,16 +935,16 @@ addAtom :
   -> {t : _}
   -> {k : _}
   -> CDIGraph k
-  -> Isotope
+  -> SciFiSym
   -> Point t
   -> CDGraph
 addAtom g i p =
   case hoveredItem g of
     N (x,_) => 
-      let g2 := setNode x (isotopeAt i (pointAt g x) New) g
+      let g2 := setNode x (symbolAt i (pointAt g x) New) g
        in delNodes (groupNodes g [x]) g2
     _       => case closestNode (convert p) g of
-      Nothing => G _ $ insIsotopeAt g i (convert p) New
+      Nothing => G _ $ insSymbolAt g i (convert p) New
 
       -- in the `Just` case, we have a node close to the mouse pointer
       -- that is not set to "hovered". This means, replacing that node is

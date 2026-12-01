@@ -239,9 +239,9 @@ parameters {auto s : DrawSettings}
              in Abbreviation p $ abbrTextPos ap p (text False $ abbrText ap a)
           Nothing         =>
             let atm := atom $ lab g x
-                sym := text False (symbol atm.elem.elem)
+                sym := text False (interpolate atm.elem)
                 ch  := text True (chargeLabel atm.charge)
-                mn  := text True (massLabel atm.elem.mass)
+                mn  := text True (massLabel $ massAS atm.elem)
                 hl  := text False (hlabel atm.hydrogen)
                 hc  := text True (hsubscript atm.hydrogen)
              in Explicit $ setPositions (hpos g x) (pointId atm) (AL sym ch mn hl hc)
@@ -267,7 +267,7 @@ parameters {auto s : DrawSettings}
     let ns2 := atomBG ls x ns
      in case at ls x of
           Abbreviation _ abbr => addLbl (text abbr) ns2
-          Explicit l => atmLabels (s.elemColor (cast $ lab g x)) l ns2
+          Explicit l => atmLabels (symbolColor (lab g x).atom.elem) l ns2
           NoLabel p  => ns2
           Hidden     => ns2
 

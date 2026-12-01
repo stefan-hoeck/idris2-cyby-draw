@@ -55,10 +55,10 @@ molToClipboard = toClipboard . writeMolfile . toMolfile
 fromClipboard : Sink DrawEvent => DrawLocal => Act ()
 fromClipboard =
   readFromClipboard >>= \s =>
-    case readMolfileE s of
-      Left x  => case smilesToMol s of
+    case readQMolfileE s of
+      Left x  => case smilesToQMol s of
         Left  _ => readErr x
-        Right m => sink (Event.SetTempl $ initGraph m.graph)
+        Right m => sink (Event.SetTempl $ initQGraph m.graph)
       Right g => sink (Event.SetTempl g)
 
 export
@@ -190,9 +190,9 @@ maxZoom : (s : DrawSettings) => AffineTransformation -> Bool
 maxZoom (AT tf _) = tf.scale >= s.maxZoom
 
 pse : Mode -> Bool
-pse (PTable _)  = True
-pse (SetAtom i) = all (i.elem /=) (the (List Elem) [C,O,N,F,P,S,Cl,Br])
-pse _           = False
+pse (PTable _)       = True
+pse (SetAtom $ El i) = all (i.elem /=) (the (List Elem) [C,O,N,F,P,S,Cl,Br])
+pse _                = False
 
 detail : String -> HTMLNode -> HTMLNode
 detail ttl n = li [] [label [] [Text ttl], n]
@@ -201,14 +201,22 @@ currAbbr : Mode -> Maybe String
 currAbbr (SetAbbr a) = Just a.label
 currAbbr _           = Nothing
 
+-- TODO: Add support for `Cy`, `Cb`, and `Hy`
+allSymbols : List SciFiSym
+allSymbols = [X,M,A,Q,Ak] ++ (map cast $ values {a = Elem})
+
+sameSymbol : SciFiSym -> SciFiSym -> Bool
+sameSymbol (El x) (El y) = x.elem == y.elem
+sameSymbol x      y      = x == y
+
 parameters {auto de : Sink DrawEvent}
            {auto lc : DrawLocal}
 
-  elements : MolAtomAT -> HTMLNode
-  elements a =
-    selectFromListBy' values (a.elem.elem ==) symbol ChgElem [title setElement]
+  symbols : QAtomAT -> HTMLNode
+  symbols a =
+    selectFromListBy' allSymbols (sameSymbol a.elem) interpolate ChgElem [title setElement]
 
-  charges : MolAtomAT -> HTMLNode
+  charges : QAtomAT -> HTMLNode
   charges a =
     selectFromListBy' chs (a.charge ==) (show . value) ChgCharge
       [title setCharge]
@@ -216,9 +224,9 @@ parameters {auto de : Sink DrawEvent}
       chs : List Charge
       chs = mapMaybe refineCharge [(-8) .. 8]
 
-  massNrs : MolAtomAT -> HTMLNode
+  massNrs : QAtomAT -> HTMLNode
   massNrs a =
-    selectFromListBy' (masses a.elem.elem) (a.elem.mass ==) dispMass ChgMass
+    selectFromListBy' (symMasses a.elem) (massAS a.elem ==) dispMass ChgMass
       [title setMass]
     where
       dispMass : Maybe MassNr -> String
@@ -282,7 +290,7 @@ parameters {auto de : Sink DrawEvent}
   template g nm s = icon [] (SetTempl g) (s.mode == SetTempl g) nm 
 
   elemIcon : DrawState -> String -> Elem -> HTMLNode
-  elemIcon s t e = icon [elem] (SetElem e) (setting e s) t (Text $ symbol e)
+  elemIcon s t e = icon [elem] (SetElem $ cast e) (setting e s) t (Text $ symbol e)
 
   elems pre s =
     div
@@ -309,7 +317,7 @@ parameters {auto de : Sink DrawEvent}
             [x,y,_] := atm.position
             cx      := dispCoordShort x
             cy      := dispCoordShort y
-         in [ detail element  $ elements atm
+         in [ detail element  $ symbols atm
             , detail isotope  $ massNrs atm
             , detail charge   $ charges atm
             , detail atomType $ div [] [Text tpe]
@@ -490,6 +498,22 @@ export
 disableExport : DrawEnv => DrawState -> Act ()
 disableExport @{DE pre} = disabled (expButton pre) . emptyGraph
 
+||| Renders a query molecule at the given canvas.
+|||
+||| The molecule will be scaled and centered to fit the canvas and
+||| the given nodes will be highlighted.
+export
+displayQMol :
+     {auto ds : DrawSettings}
+  -> SceneDims
+  -> QMolGraphAT
+  -> Maybe (List Nat)
+  -> HTMLNode
+displayQMol sd g m =
+  let cdg    := initQGraph g
+      G o mg := maybe cdg (\ns => highlight ns cdg) m
+   in Raw . curSVG $ initMol sd Fill False "" $ G o mg
+
 ||| Renders a molecule at the given canvas.
 |||
 ||| The molecule will be scaled and centered to fit the canvas and
@@ -501,10 +525,7 @@ displayMol :
   -> MolGraphAT
   -> Maybe (List Nat)
   -> HTMLNode
-displayMol sd g m =
-  let cdg    := initGraph g
-      G o mg := maybe cdg (\ns => highlight ns cdg) m
-   in Raw . curSVG $ initMol sd Fill False "" $ G o mg
+displayMol sd g ns = displayQMol sd (toQMolgraph g) ns
 
 parameters {auto ex : Extension}
            {auto lc : DrawLocal}
@@ -519,7 +540,7 @@ parameters {auto ex : Extension}
 
   ||| An editor for molecules.
   export
-  molWidget : String -> SceneDims -> Maybe MolfileAT -> Act (Widget DrawState)
+  molWidget : String -> SceneDims -> Maybe QMolfileAT -> Act (Widget DrawState)
   molWidget pre sd m = Prelude.do
     ds     <- getDS
     E es   <- event DrawEvent
@@ -529,13 +550,21 @@ parameters {auto ex : Extension}
     pure $ Widget.Types.W [nd] $
       P.evalScans1 st (doact pre) es |> (\x => cons st x)
 
-  ||| An editor for molecules.
+  ||| An editor for query molecules.
   export
-  molEdit : SceneDims -> Editor MolfileAT
-  molEdit sd =
+  qmolEdit : SceneDims -> Editor QMolfileAT
+  qmolEdit sd =
     E $ \m => Prelude.do
       ui <- map interpolate uniqueID
       map (Valid . toMolfile . mol) <$> molWidget ui sd m
+
+  ||| An editor for molecules.
+  export
+  molEdit : SceneDims -> Editor MolfileAT
+  molEdit sd = refineEdit (Just . cast) readMF (qmolEdit sd)
+    where
+      readMF : QMolfileAT -> EditRes MolfileAT
+      readMF = either (Invalid . interpolate) Valid . toMolfile
 
 ||| The default `Extension`
 export

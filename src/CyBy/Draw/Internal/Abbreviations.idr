@@ -19,7 +19,7 @@ record Abbreviation where
 %runElab derive "Abbreviation" [Show,Eq]
 
 abbr : String -> String -> String -> Abbreviation
-abbr x y = A x y . readMolfile
+abbr x y = A x y . readQMolfile
 
 export
 reverseLabel : String -> List Abbreviation -> String
@@ -33,7 +33,7 @@ ac, oAc, bn, bz : String
 
 export
 phenyl : CDGraph
-phenyl = readMolfile ph
+phenyl = readQMolfile ph
 
 export
 abbreviations : List Abbreviation

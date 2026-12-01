@@ -70,17 +70,17 @@ parameters {auto sae : Sink AppEvent}
     bs <- blobBytes (up f)
     case [<] <>< forget (String.split ('.' ==) p) of
       _:<"mol" =>
-        case readMolfileE (cast bs) of
+        case readQMolfileE (cast bs) of
           Left x  => readErr x
           Right g => sink (Event.Load g)
       _:<"smi" =>
-        case smilesToMol (cast bs) of
+        case smilesToQMol (cast bs) of
           Left x  => readErr x
-          Right m => sink (Event.Load $ initGraph m.graph)
+          Right m => sink (Event.Load $ initQGraph m.graph)
       _:<"svg" =>
         case between "<metadata>" "</metadata>" (cast bs) of
           Nothing  => noMetadata p
-          Just bs2 => case readMolfileE (toString bs2) of
+          Just bs2 => case readQMolfileE (toString bs2) of
             Left x  => readErr x
             Right g => sink (Event.Load g)
       _ => wrongFileType p

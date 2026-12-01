@@ -239,25 +239,36 @@ export
 updateElem : String -> Elem -> Elem
 updateElem s e = firstAfter e $ sortBy (comparing show) (getListElems s)
 
-||| Uses `updateElem` to change the element of an isotope.
+||| Uses `updateElem` to change the symbol of an isotope or query atom.
 export
-updateIsotope : String -> Isotope -> Isotope
-updateIsotope s i = cast $ updateElem s i.elem
+updateSymbol : String -> SciFiSym -> SciFiSym
+updateSymbol s (El i) = El $ cast $ updateElem s i.elem
+updateSymbol s x      =
+  case sortBy (comparing show) (getListElems s) of
+    e::_ => cast e
+    []   => x
 
 export
 masses : Elem -> List (Maybe MassNr)
 masses e = Nothing :: sort (map (Just . massNr) $ isotopes e)
 
+export
+symMasses : SciFiSym -> List (Maybe MassNr)
+symMasses (El e) = masses e.elem
+symMasses _      = [Nothing]
+
 isoList : Elem -> List Isotope
 isoList el = MkI el <$> masses el
 
 export
-incIso : Isotope -> Isotope
-incIso i = firstAfter i (isoList i.elem)
+incIso : SciFiSym -> SciFiSym
+incIso (El i) = El $ firstAfter i (isoList i.elem)
+incIso x      = x
 
 export
-decIso : Isotope -> Isotope
-decIso i = firstAfter i (reverse $ isoList i.elem)
+decIso : SciFiSym -> SciFiSym
+decIso (El i) = El $ firstAfter i (reverse $ isoList i.elem)
+decIso x      = x
 
 --------------------------------------------------------------------------------
 --          Arbitrary Atomlabels

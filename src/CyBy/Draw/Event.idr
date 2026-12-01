@@ -45,8 +45,8 @@ data DrawEvent : Type where
   ZoomOut          : (atPos : Bool) -> DrawEvent
   Undo             : DrawEvent
   Redo             : DrawEvent
-  SetElem          : Elem -> DrawEvent
-  ChgElem          : Elem -> DrawEvent
+  SetElem          : SciFiSym -> DrawEvent
+  ChgElem          : SciFiSym -> DrawEvent
   ChgCharge        : Charge -> DrawEvent
   ChgMass          : Maybe MassNr -> DrawEvent
   SelAbbr          : Abbreviation -> DrawEvent
