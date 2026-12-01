@@ -201,8 +201,9 @@ currAbbr : Mode -> Maybe String
 currAbbr (SetAbbr a) = Just a.label
 currAbbr _           = Nothing
 
+-- TODO: Add support for `Cy`, `Cb`, and `Hy`
 allSymbols : List SciFiSym
-allSymbols = map cast $ values {a = Elem}
+allSymbols = [X,M,A,Q,Ak] ++ (map cast $ values {a = Elem})
 
 sameSymbol : SciFiSym -> SciFiSym -> Bool
 sameSymbol (El x) (El y) = x.elem == y.elem
