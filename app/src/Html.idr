@@ -76,7 +76,7 @@ parameters {auto sae : Sink AppEvent}
       _:<"smi" =>
         case smilesToQMol (cast bs) of
           Left x  => readErr x
-          Right m => sink (Event.Load $ initGraph m.graph)
+          Right m => sink (Event.Load $ initQGraph m.graph)
       _:<"svg" =>
         case between "<metadata>" "</metadata>" (cast bs) of
           Nothing  => noMetadata p
