@@ -548,7 +548,10 @@ parameters {auto ex : Extension}
   ||| An editor for molecules.
   export
   molEdit : SceneDims -> Editor MolfileAT
-  molEdit sd = refineEdit (Just . cast) ?baaar (qmolEdit sd)
+  molEdit sd = refineEdit (Just . cast) readMF (qmolEdit sd)
+    where
+      readMF : QMolfileAT -> EditRes MolfileAT
+      readMF = either (Invalid . interpolate) Valid . toMolfile
 
 ||| The default `Extension`
 export
