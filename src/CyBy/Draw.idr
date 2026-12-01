@@ -498,6 +498,22 @@ export
 disableExport : DrawEnv => DrawState -> Act ()
 disableExport @{DE pre} = disabled (expButton pre) . emptyGraph
 
+||| Renders a query molecule at the given canvas.
+|||
+||| The molecule will be scaled and centered to fit the canvas and
+||| the given nodes will be highlighted.
+export
+displayQMol :
+     {auto ds : DrawSettings}
+  -> SceneDims
+  -> QMolGraphAT
+  -> Maybe (List Nat)
+  -> HTMLNode
+displayQMol sd g m =
+  let cdg    := initGraph g
+      G o mg := maybe cdg (\ns => highlight ns cdg) m
+   in Raw . curSVG $ initMol sd Fill False "" $ G o mg
+
 ||| Renders a molecule at the given canvas.
 |||
 ||| The molecule will be scaled and centered to fit the canvas and
@@ -506,13 +522,10 @@ export
 displayMol :
      {auto ds : DrawSettings}
   -> SceneDims
-  -> QMolGraphAT
+  -> MolGraphAT
   -> Maybe (List Nat)
   -> HTMLNode
-displayMol sd g m =
-  let cdg    := initGraph g
-      G o mg := maybe cdg (\ns => highlight ns cdg) m
-   in Raw . curSVG $ initMol sd Fill False "" $ G o mg
+displayMol sd g ns = displayQMol sd (map {elem $= El} g) ns
 
 parameters {auto ex : Extension}
            {auto lc : DrawLocal}
