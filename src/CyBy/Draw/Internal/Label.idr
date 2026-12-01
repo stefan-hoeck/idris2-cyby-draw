@@ -218,6 +218,10 @@ abbrTextPos @{cd} AW (P x y) t =
 -- Updating Labels
 --------------------------------------------------------------------------------
 
+export
+allSymbols : List SciFiSym
+allSymbols = [X,M,A,Q,Ak] ++ (map cast $ values {a = Elem})
+
 firstAfter : Eq a => a -> List a -> a
 firstAfter v vs =
   case break (v ==) vs of
@@ -226,8 +230,8 @@ firstAfter v vs =
     (x::_, [])   => x
     (_, _)       => v
 
-getListElems : String -> List Elem
-getListElems s = filter (isPrefixOf s . show) values
+getListElems : String -> List SciFiSym
+getListElems s = filter (isPrefixOf s . interpolate) allSymbols
 
 ||| Based on a string input (currently, a single character) and the current
 ||| element, selects the next element from all elements the symbol of which
@@ -236,17 +240,8 @@ getListElems s = filter (isPrefixOf s . show) values
 ||| This allows us to use keyboard shortcuts to change the element of the
 ||| atom over which we currently hover.
 export
-updateElem : String -> Elem -> Elem
-updateElem s e = firstAfter e $ sortBy (comparing show) (getListElems s)
-
-||| Uses `updateElem` to change the symbol of an isotope or query atom.
-export
 updateSymbol : String -> SciFiSym -> SciFiSym
-updateSymbol s (El i) = El $ cast $ updateElem s i.elem
-updateSymbol s x      =
-  case sortBy (comparing show) (getListElems s) of
-    e::_ => cast e
-    []   => x
+updateSymbol s e = firstAfter e $ sortBy (comparing interpolate) (getListElems s)
 
 export
 masses : Elem -> List (Maybe MassNr)
