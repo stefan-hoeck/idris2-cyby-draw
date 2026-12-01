@@ -81,8 +81,11 @@ toMolfile g = MkMolfile "" "created by cyby-draw 1.0" "" (toMolGraph g) []
 ||| in one of the drawing canvases. This includes normalizing the
 ||| molecule to a bond-length of 1.25 Angstrom.
 export
-initGraph : QMolGraphAT -> CDGraph
-initGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
+initQGraph : QMolGraphAT -> CDGraph
+initQGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
+
+export
+initGraph : MolGraphAT -> CDGraph
 
 ||| Reads and initializes a `CDGraph` from a mol-file string.
 export
@@ -90,7 +93,7 @@ readQMolfileE : String -> Either String CDGraph
 readQMolfileE mol =
   case readQMol {es = [ParseError MolErr]} mol of
     Left (Here e)               => Left "\{e}"
-    Right (MkMolfile _ _ _ g _) => Right $ initGraph (perceiveQMolAtomTypes g)
+    Right (MkMolfile _ _ _ g _) => Right $ initQGraph (perceiveQMolAtomTypes g)
 
 ||| Like `readQMolfileE` but returns the empty graph in case of a read error.
 export

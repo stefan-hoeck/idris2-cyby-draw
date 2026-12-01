@@ -58,7 +58,7 @@ fromClipboard =
     case readQMolfileE s of
       Left x  => case smilesToQMol s of
         Left  _ => readErr x
-        Right m => sink (Event.SetTempl $ initGraph m.graph)
+        Right m => sink (Event.SetTempl $ initQGraph m.graph)
       Right g => sink (Event.SetTempl g)
 
 export
@@ -510,7 +510,7 @@ displayQMol :
   -> Maybe (List Nat)
   -> HTMLNode
 displayQMol sd g m =
-  let cdg    := initGraph g
+  let cdg    := initQGraph g
       G o mg := maybe cdg (\ns => highlight ns cdg) m
    in Raw . curSVG $ initMol sd Fill False "" $ G o mg
 
@@ -525,7 +525,7 @@ displayMol :
   -> MolGraphAT
   -> Maybe (List Nat)
   -> HTMLNode
-displayMol sd g ns = displayQMol sd (map {elem $= El} g) ns
+displayMol sd g ns = displayQMol sd (toQMolgraph g) ns
 
 parameters {auto ex : Extension}
            {auto lc : DrawLocal}

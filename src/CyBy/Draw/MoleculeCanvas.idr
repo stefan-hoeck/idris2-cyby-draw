@@ -743,7 +743,7 @@ parameters {auto ds : DrawSettings}
   
   export %inline
   fromMol : SceneDims -> ScaleMode -> QMolGraphAT -> DrawState
-  fromMol sd sm = initMol sd sm False "" . initGraph
+  fromMol sd sm = initMol sd sm False "" . initQGraph
 
   ||| Generates a string holding the SVG-encoded molecular structur
   ||| together with the dimensions of the SVG-scnene.
