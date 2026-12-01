@@ -84,8 +84,9 @@ export
 initQGraph : QMolGraphAT -> CDGraph
 initQGraph (G o g) = G o $ bimap (CB None) (CA None) (normalizeMol g)
 
-export
+export %inline
 initGraph : MolGraphAT -> CDGraph
+initGraph = initQGraph . toQMolgraph
 
 ||| Reads and initializes a `CDGraph` from a mol-file string.
 export
