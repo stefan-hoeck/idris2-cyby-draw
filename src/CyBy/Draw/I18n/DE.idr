@@ -3,6 +3,7 @@ module CyBy.Draw.I18n.DE
 import Web.Async.Extra.I18n.DE
 import Web.Async.I18n.DE
 import public CyBy.Draw.I18n
+import Text.Molfile.Types
 
 %default total
 
@@ -73,3 +74,13 @@ parameters {auto log : Logger JS}
         Move {}     => trace "Zeichenereignis: \{show x}"
         _           => debug "Zeichenereignis: \{show x}"
 
+
+    sciFiSym (El x) = interpolate (El x)
+    sciFiSym X      = "X (Halogen)"
+    sciFiSym M      = "M (Metall)"
+    sciFiSym A      = "A (nicht H)"
+    sciFiSym Q      = "Q (nicht C oder H)"
+    sciFiSym Ak     = "Ak (Kohlenstoffkette)"
+    sciFiSym Cy     = "Cy (Ring)"
+    sciFiSym Cb     = "Cb (Kohlenstoffring)"
+    sciFiSym Hy     = "Hy (Heterozyklus)"

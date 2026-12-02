@@ -3,6 +3,7 @@ module CyBy.Draw.I18n
 import public Web.Async.Extra.I18n
 import public CyBy.Draw.Event
 import public Web.Async
+import Text.Molfile.Types
 
 %default total
 
@@ -40,6 +41,7 @@ interface DOMLocal => ExtraLocal => DrawLocal where
   pseLong       : String
   redoTxt       : String
   saveTxt       : String
+  sciFiSym      : SciFiSym -> String
   selectTxt     : String
   setCharge     : String
   setElement    : String

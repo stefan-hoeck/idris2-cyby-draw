@@ -2,6 +2,7 @@ module CyBy.Draw.I18n.EN
 
 import Web.Async.Extra.I18n.EN
 import public CyBy.Draw.I18n
+import Text.Molfile.Types
 
 %default total
 
@@ -72,3 +73,12 @@ parameters {auto log : Logger JS}
         Move {}     => trace "DrawEvent: \{show x}"
         _           => debug "DrawEvent: \{show x}"
 
+    sciFiSym (El x) = interpolate (El x)
+    sciFiSym X      = "X (halogen)"
+    sciFiSym M      = "M (metal)"
+    sciFiSym A      = "A (not H)"
+    sciFiSym Q      = "Q (not C or H)"
+    sciFiSym Ak     = "Ak (carbon chain)"
+    sciFiSym Cy     = "Cy (any cycle)"
+    sciFiSym Cb     = "Cb (carbocycle)"
+    sciFiSym Hy     = "Hy (heterocycle)"
