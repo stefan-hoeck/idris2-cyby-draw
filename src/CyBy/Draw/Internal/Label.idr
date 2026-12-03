@@ -233,6 +233,37 @@ firstAfter v vs =
 getListElems : String -> List SciFiSym
 getListElems s = filter (isPrefixOf s . interpolate) allSymbols
 
+-- makes sure that some of the more important elements are
+-- prioritized when cycling through keyboard shortcuts
+precedenceE : Elem -> Nat
+precedenceE Ag = 2
+precedenceE Al = 1
+precedenceE As = 3
+precedenceE B  = 1
+precedenceE Br = 0
+precedenceE C  = 0
+precedenceE Ca = 2
+precedenceE Cl = 1
+precedenceE Cu = 3
+precedenceE Li = 0
+precedenceE Mg = 1
+precedenceE Mn = 2
+precedenceE S  = 0
+precedenceE Se = 2
+precedenceE Si = 1
+precedenceE _  = 5
+
+precedence : SciFiSym -> Nat
+precedence (El i) = precedenceE i.elem
+precedence X      = 0
+precedence A      = 0
+precedence M      = 0
+precedence Q      = 0
+precedence _      = 5
+
+precPair : SciFiSym -> (Nat,String)
+precPair s = (precedence s, interpolate s)
+
 ||| Based on a string input (currently, a single character) and the current
 ||| element, selects the next element from all elements the symbol of which
 ||| starts with the input character.
@@ -241,7 +272,7 @@ getListElems s = filter (isPrefixOf s . interpolate) allSymbols
 ||| atom over which we currently hover.
 export
 updateSymbol : String -> SciFiSym -> SciFiSym
-updateSymbol s e = firstAfter e $ sortBy (comparing interpolate) (getListElems s)
+updateSymbol s e = firstAfter e $ sortBy (comparing precPair) (getListElems s)
 
 export
 masses : Elem -> List (Maybe MassNr)
