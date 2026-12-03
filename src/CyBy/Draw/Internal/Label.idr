@@ -220,7 +220,7 @@ abbrTextPos @{cd} AW (P x y) t =
 
 export
 allSymbols : List SciFiSym
-allSymbols = [X,M,A,Q,Ak] ++ (map cast $ values {a = Elem})
+allSymbols = [X,M,A,Q] ++ (map cast $ values {a = Elem})
 
 firstAfter : Eq a => a -> List a -> a
 firstAfter v vs =
