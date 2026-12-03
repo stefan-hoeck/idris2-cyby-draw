@@ -210,7 +210,7 @@ parameters {auto de : Sink DrawEvent}
 
   symbols : QAtomAT -> HTMLNode
   symbols a =
-    selectFromListBy' allSymbols (sameSymbol a.elem) interpolate ChgElem [title setElement]
+    selectFromListBy' allSymbols (sameSymbol a.elem) sciFiSym ChgElem [title setElement]
 
   charges : QAtomAT -> HTMLNode
   charges a =
